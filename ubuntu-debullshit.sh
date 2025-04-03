@@ -37,17 +37,18 @@ disable_terminal_ads() {
 }
 
 update_system() {
-    apt update && apt upgrade -y
+    apt update && apt upgrade --auto-remove -y
 }
 
 cleanup() {
     apt autoremove -y
 }
 
-setup_flathub() {
+setup_flathub_and_pacstall() {
     apt install flatpak -y
     flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-    apt install --install-suggests gnome-software -y
+    apt install --no-install-recommends gnome-software gnome-software-plugin-flatpak synaptic gdebi -y
+    sudo bash -c "$(curl -fsSL https://pacstall.dev/q/install || wget -q https://pacstall.dev/q/install -O -)"
 }
 
 gsettings_wrapper() {
@@ -58,12 +59,12 @@ gsettings_wrapper() {
 }
 
 set_fonts() {
-	gsettings_wrapper set org.gnome.desktop.interface monospace-font-name "Monospace 10"
+	gsettings_wrapper set org.gnome.desktop.interface monospace-font-name "Ubuntu Mono 10"
 }
 
 setup_vanilla_gnome() {
     apt install qgnomeplatform-qt5 -y
-    apt install gnome-session fonts-cantarell adwaita-icon-theme gnome-backgrounds gnome-tweaks vanilla-gnome-default-settings gnome-shell-extension-manager -y && apt remove ubuntu-session yaru-theme-gnome-shell yaru-theme-gtk yaru-theme-icon yaru-theme-sound -y
+    apt install gnome-session fonts-cantarell papirus-icon-theme gnome-backgrounds gnome-shell-extension-manager gnome-tweaks vanilla-gnome-default-settings vanilla-gnome-desktop gnome-shell-extension-manager -y && apt remove ubuntu-session yaru-theme-gnome-shell yaru-theme-gtk yaru-theme-icon yaru-theme-sound -y
     set_fonts
     restore_background
 }
@@ -89,15 +90,14 @@ install_adwgtk3() {
     if [ "$(gsettings_wrapper get org.gnome.desktop.interface color-scheme | tail -n 1)" == ''\''prefer-dark'\''' ]; then
         gsettings_wrapper set org.gnome.desktop.interface gtk-theme adw-gtk3-dark
         gsettings_wrapper set org.gnome.desktop.interface color-scheme prefer-dark
+		gsettings_wrapper set org.gnome.desktop.interface icon-theme Papirus
     else
         gsettings_wrapper set org.gnome.desktop.interface gtk-theme adw-gtk3
     fi
 }
 
 install_icons() {
-    wget https://deb.debian.org/debian/pool/main/a/adwaita-icon-theme/adwaita-icon-theme_46.0-1_all.deb -O /tmp/adwaita-icon-theme.deb
-    apt install /tmp/adwaita-icon-theme.deb -y
-    apt install morewaita -y    
+    apt install adwaita-icon-theme -y
 }
 
 restore_firefox() {
@@ -111,7 +111,7 @@ Pin: origin packages.mozilla.org
 Pin-Priority: 1000
 ' > /etc/apt/preferences.d/mozilla
     apt update
-    apt install firefox -y
+    apt install firefox-esr -y
 }
 
 ask_reboot() {
@@ -156,7 +156,7 @@ print_banner() {
 ▐ ▐ ▐ ▐ ▐ ▐ ▐ ▐  ▐  ▐ ▐  ▀▘ ▐ ▐ ▐▀▀ ▐ ▐ ▐ ▐  ▐   ▐   ▀▚ ▐ ▐  ▐   ▐   ▝  
 ▝▄▜ ▐▙▛ ▝▄▜ ▐ ▐  ▝▄ ▝▄▜     ▝▙█ ▝▙▞ ▐▙▛ ▝▄▜  ▝▄  ▝▄ ▝▄▞ ▐ ▐ ▗▟▄  ▝▄  ▐  
                                                                                                       
- By @polkaulfield
+ By @polkaulfield, based on @runa-chin tweaks
  '
 }
 
@@ -167,8 +167,8 @@ show_menu() {
     echo '3 - Remove app crash popup'
     echo '4 - Remove snaps and snapd'
     echo '5 - Disable terminal ads (LTS versions)'
-    echo '6 - Install flathub and gnome-software'
-    echo '7 - Install firefox from the Mozilla repo'
+    echo '6 - Install flathub, gnome-software and pacstall'
+    echo '7 - Install Firefox ESR from the Mozilla repo'
     echo '8 - Install vanilla GNOME session'
     echo '9 - Install adw-gtk3, morewaita and latest adwaita icons'
     echo 'q - Exit'
@@ -206,7 +206,7 @@ main() {
             ;;
         6)
             update_system
-            setup_flathub
+            setup_flathub_and_pacstall
             msg 'Done!'
             ask_reboot
             ;;
@@ -254,7 +254,7 @@ auto() {
     msg 'Deleting everything snap related'
     remove_snaps
     msg 'Setting up flathub'
-    setup_flathub
+    setup_flathub_and_pacstall
     msg 'Restoring Firefox from mozilla repository'
     restore_firefox
     msg 'Installing vanilla Gnome session'
@@ -263,7 +263,7 @@ auto() {
     setup_julianfairfax_repo
     msg 'Install adw-gtk3 and set dark theme'
     install_adwgtk3
-    msg 'Installing GNOME 46 and morewaita icons'
+    msg 'Installing Adwaita icons'
     install_icons
     msg 'Cleaning up'
     cleanup
