@@ -12,7 +12,7 @@ remove_appcrash_popup() {
 remove_snaps() {
     while [ "$(snap list | wc -l)" -gt 0 ]; do
         for snap in $(snap list | tail -n +2 | cut -d ' ' -f 1); do
-            snap remove --purge "$snap"
+            snap remove --purge "$snap" 2> /dev/null
         done
     done
 
@@ -32,7 +32,7 @@ remove_snaps() {
 }
 
 disable_terminal_ads() {
-    sed -i 's/ENABLED=1/ENABLED=0/g' /etc/default/motd-news
+    sed -i 's/ENABLED=1/ENABLED=0/g' /etc/default/motd-news 2>/dev/null
     pro config set apt_news=false
 }
 
